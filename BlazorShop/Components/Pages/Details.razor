@@ -1,0 +1,128 @@
+﻿@page "/details/{Id:int}"
+@rendermode InteractiveServer
+@using BlazorShop.Models
+@using BlazorShop.Services
+@inject ProductService ProductService
+@inject NavigationManager NavigationManager
+@inject CartService CartService
+
+<PageTitle>Product Details</PageTitle>
+
+<div class="toast-notification @(showToast ? "show" : "")">
+    ✅ Item added to cart!
+</div>
+
+<div class="container mt-5">
+    @if (product == null)
+    {
+        <p><em>Loading product details...</em></p>
+    }
+    else
+    {
+        <div class="card shadow-lg">
+            <div class="row g-0">
+                <div class="col-md-5">
+                    <div class="detail-img-wrapper">
+                        <img src="@(string.IsNullOrEmpty(product.ImageUrl) ? "https://via.placeholder.com/500" : product.ImageUrl)"
+                             alt="@product.Name">
+                    </div>
+                </div>
+                <div class="col-md-7">
+                    <div class="card-body">
+                        <h2 class="card-title text-primary">@product.Name</h2>
+                        <span class="badge bg-secondary mb-3">@product.Category</span>
+                        <h3 class="text-success my-3">€@product.Price</h3>
+                        <div class="product-desc-text">
+                            @product.Description
+                        </div>
+
+                        <hr />
+
+                        <div class="mb-4">
+                            @if (product.Stock > 5)
+                            {
+                                <span class="badge bg-success fs-6 p-2">
+                                    <i class="bi bi-check-circle-fill me-1"></i> In Stock (@product.Stock units)
+                                </span>
+                            }
+                            else if (product.Stock > 0)
+                            {
+                                <span class="badge bg-warning text-dark fs-6 p-2">
+                                    <i class="bi bi-exclamation-triangle-fill me-1"></i> Low Stock! Only @product.Stock left
+                                </span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-danger fs-6 p-2">
+                                    <i class="bi bi-x-circle-fill me-1"></i> Out of Stock
+                                </span>
+                            }
+                        </div>
+
+                        <div class="d-grid gap-2 d-md-block">
+                            <button class="btn btn-success btn-lg px-4 me-2"
+                                    @onclick="AddToCart"
+                                    disabled="@(product.Stock == 0)">
+
+                                @if (product.Stock == 0)
+                                {
+                                    <span>🚫 Sold Out</span>
+                                }
+                                else
+                                {
+                                    <span>Add to Cart <i class="bi bi-cart-plus"></i></span>
+                                }
+                            </button>
+
+                            <a href="/" class="btn btn-outline-secondary btn-lg px-4">Back to Home</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter]
+    public int Id { get; set; } 
+
+    private Product? product;
+
+    protected override async Task OnInitializedAsync()
+    {
+        product = await ProductService.GetProductByIdAsync(Id);
+
+        if (product == null)
+        {
+            NavigationManager.NavigateTo("/");
+        }
+    }
+
+    private bool showToast = false;
+
+    private bool isProcessing = false;
+
+    private async Task AddToCart()
+    {
+        if (product == null || isProcessing) return;
+
+        isProcessing = true;
+
+        bool success = await ProductService.DecreaseStockAsync(product.Id, 1);
+
+        if (success)
+        {
+            CartService.AddToCart(product);
+
+            showToast = true;
+            StateHasChanged(); 
+
+            await Task.Delay(3000);
+            showToast = false;
+            StateHasChanged();
+        }
+
+        isProcessing = false;
+    }
+}

@@ -1,0 +1,57 @@
+﻿@page "/login"
+@rendermode InteractiveServer
+@using BlazorShop.Services
+@inject UserService UserService
+@inject NavigationManager NavigationManager
+
+<PageTitle>Admin Login</PageTitle>
+
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-5">
+            <div class="card shadow">
+                <div class="card-header bg-dark text-white text-center">
+                    <h3>Admin Login 🔒</h3>
+                </div>
+                <div class="card-body">
+                    @if (!string.IsNullOrEmpty(errorMessage))
+                    {
+                        <div class="alert alert-danger">@errorMessage</div>
+                    }
+
+                    <div class="mb-3">
+                        <label class="form-label">Username</label>
+                        <input class="form-control" @bind="username" placeholder="Enter username" />
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Password</label>
+                        <input type="password" class="form-control" @bind="password" placeholder="Enter password" />
+                    </div>
+
+                    <button class="btn btn-primary w-100" @onclick="HandleLogin">Log In</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private string username = "";
+    private string password = "";
+    private string errorMessage = "";
+
+    private async Task HandleLogin()
+    {
+        bool success = await UserService.LoginAsync(username, password);
+
+        if (success)
+        {
+            NavigationManager.NavigateTo("/admin/products");
+        }
+        else
+        {
+            errorMessage = "Invalid username or password!";
+        }
+    }
+}

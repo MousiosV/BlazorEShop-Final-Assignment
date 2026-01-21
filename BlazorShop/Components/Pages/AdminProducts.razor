@@ -1,0 +1,80 @@
+﻿@page "/admin/products"
+@rendermode InteractiveServer
+@using BlazorShop.Models
+@using BlazorShop.Services
+@inject ProductService ProductService
+@inject NavigationManager NavigationManager
+@inject UserService UserService
+
+<PageTitle>Admin Dashboard</PageTitle>
+
+<div class="container mt-5">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1>Admin Dashboard 🛠️</h1>
+        <a href="/admin/product/add" class="btn btn-primary btn-lg">+ Add New Product</a>
+    </div>
+
+    @if (products == null)
+    {
+        <p><em>Loading data...</em></p>
+    }
+    else
+    {
+        <table class="table table-striped table-hover shadow-sm">
+            <thead class="table-dark">
+                <tr>
+                    <th>ID</th>
+                    <th>Name</th>
+                    <th>Category</th>
+                    <th>Price</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var p in products)
+                {
+                    <tr>
+                        <td>@p.Id</td>
+                        <td>@p.Name</td>
+                        <td>@p.Category</td>
+                        <td>€@p.Price</td>
+                        <td>
+                            <a href="/admin/product/edit/@p.Id" class="btn btn-warning btn-sm me-2">Edit</a>
+
+                            <button class="btn btn-danger btn-sm" @onclick="() => DeleteProduct(p.Id)">
+                                Delete 🗑️
+                            </button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</div>
+
+@code {
+    private List<Product>? products;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!UserService.IsAdminLoggedIn)
+        {
+            NavigationManager.NavigateTo("/login");
+            return;
+        }
+
+        await LoadProducts();
+    }
+
+    private async Task LoadProducts()
+    {
+        products = await ProductService.GetAllProductsAsync();
+    }
+
+    private async Task DeleteProduct(int id)
+    {
+        await ProductService.DeleteProductAsync(id);
+
+        await LoadProducts();
+    }
+}

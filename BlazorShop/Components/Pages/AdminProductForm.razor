@@ -1,0 +1,105 @@
+﻿@page "/admin/product/add"
+@page "/admin/product/edit/{Id:int}"
+@rendermode InteractiveServer
+@using BlazorShop.Models
+@using BlazorShop.Services
+@inject ProductService ProductService
+@inject NavigationManager NavigationManager
+@inject UserService UserService
+
+<PageTitle>@title</PageTitle>
+
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card shadow">
+                <div class="card-header bg-primary text-white">
+                    <h3>@title</h3>
+                </div>
+                <div class="card-body">
+                    <EditForm Model="product" OnValidSubmit="HandleSave">
+                        <DataAnnotationsValidator />
+
+                        <div class="mb-3">
+                            <label class="form-label">Product Name</label>
+                            <InputText class="form-control" @bind-Value="product.Name" required />
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Category</label>
+                            <InputText class="form-control" @bind-Value="product.Category" placeholder="e.g. Electronics" />
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Price (€)</label>
+                            <InputNumber class="form-control" @bind-Value="product.Price" />
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="stock" class="form-label">Stock Quantity</label>
+                            <InputNumber id="stock" @bind-Value="product.Stock" class="form-control" />
+                            <ValidationMessage For="@(() => product.Stock)" />
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Description</label>
+                            <InputTextArea class="form-control" @bind-Value="product.Description" rows="3" />
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Image URL</label>
+                            <InputText class="form-control" @bind-Value="product.ImageUrl" placeholder="https://..." />
+                            <small class="text-muted">Paste a link to an image from the internet.</small>
+                        </div>
+
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-success btn-lg">Save Product 💾</button>
+                            <a href="/admin/products" class="btn btn-secondary">Cancel</a>
+                        </div>
+                    </EditForm>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter]
+    public int? Id { get; set; }
+
+    private Product product = new Product();
+    private string title = "Add New Product";
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!UserService.IsAdminLoggedIn)
+        {
+            NavigationManager.NavigateTo("/login");
+            return;
+        }
+
+        if (Id.HasValue)
+        {
+            var p = await ProductService.GetProductByIdAsync(Id.Value);
+            if (p != null)
+            {
+                product = p;
+                title = $"Edit: {product.Name}";
+            }
+        }
+    }
+
+    private async Task HandleSave()
+    {
+        if (product.Id == 0)
+        {
+            await ProductService.AddProductAsync(product);
+        }
+        else
+        {
+            await ProductService.UpdateProductAsync(product);
+        }
+
+        NavigationManager.NavigateTo("/admin/products");
+    }
+}
